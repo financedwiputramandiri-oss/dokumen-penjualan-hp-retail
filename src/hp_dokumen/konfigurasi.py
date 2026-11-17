@@ -94,7 +94,9 @@ def pecah_nama_tab(nama_tab: str) -> tuple[Optional[tuple[int, int, Optional[int
     sisa = sisa.strip()
     asli = sisa
 
-    sisa = re.sub(r"^PO\b[\s.:-]*", "", sisa, flags=re.IGNORECASE).strip()
+    # "PO13 Nov" (tanpa spasi) juga harus terbaca - \b tidak berlaku di antara
+    # huruf O dan angka 1, jadi dipakai (?![a-z]).
+    sisa = re.sub(r"^PO(?![a-z])[\s.:-]*", "", sisa, flags=re.IGNORECASE).strip()
 
     hari = bulan = tahun = None
     m = re.match(r"^(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})?\b[\s.:-]*(.*)$", sisa)
