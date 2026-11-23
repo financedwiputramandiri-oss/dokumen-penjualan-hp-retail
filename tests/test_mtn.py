@@ -314,3 +314,14 @@ def test_surat_jalan_mtn_nama_tanggal_ikut_tercetak(order, daftar, mtn, tmp_path
     akhir = int("".join(ch for ch in str(ws.print_area).split(":")[-1] if ch.isdigit()))
     assert akhir >= baris_tanggal, (
         f"print_area MTN berhenti di baris {akhir}, 'Tanggal:' di {baris_tanggal}")
+
+
+def test_kolom_kode_mtn_melebar_untuk_kode_panjang():
+    """Kode 23 huruf seperti '4106500 (Bottom/Celana)' tidak boleh terpotong,
+    dan jumlah lebar A..H tidak boleh bertambah (tetap muat A4 tegak)."""
+    from hp_dokumen.dokumen import mtn
+    kode = "4106500 (Bottom/Celana)"
+    lebar = mtn._lebar_inv("10%", 24, len(kode))
+    assert lebar[2] >= (len(kode) + 1) * mtn.HURUF_PER_SATUAN
+    assert abs(sum(lebar.values()) - sum(mtn.LEBAR_INV.values())) < 1e-9
+    assert lebar[3] >= 22.0

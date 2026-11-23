@@ -54,7 +54,8 @@ AWALAN_LABEL_DISKON = "Value Disc "
 HURUF_PER_SATUAN = 1.05   # +-lebar satu huruf pada kolom Excel
 
 
-def _lebar_inv(tulisan_diskon: str, jumlah_baris: int = 0) -> dict[int, float]:
+def _lebar_inv(tulisan_diskon: str, jumlah_baris: int = 0,
+               kode_terpanjang: int = 0) -> dict[int, float]:
     """LEBAR_INV dengan kolom 7 dan kolom No. dilebarkan secukupnya.
 
     Tambahan lebarnya diambil dari kolom DESKRIPSI (3), yang teksnya memang
@@ -84,6 +85,11 @@ def _lebar_inv(tulisan_diskon: str, jumlah_baris: int = 0) -> dict[int, float]:
     if jumlah_baris > 0:
         # +1 huruf untuk jarak ke garis kotak di kedua sisi.
         _lebarkan(1, (len(str(jumlah_baris)) + 1) * HURUF_PER_SATUAN)
+    if kode_terpanjang > 0:
+        # Kolom 2 memuat kode artikel. 17,86 satuan memotong kode macam
+        # "4106500 (Bottom/Celana)" (23 huruf) - di faktur itu fatal, customer
+        # tidak bisa tahu barang mana yang ditagih. +1 huruf untuk jarak.
+        _lebarkan(2, (kode_terpanjang + 1) * HURUF_PER_SATUAN)
     return lebar
 
 BARIS_KOP_INV = 2       # nama perusahaan di C2
@@ -299,7 +305,9 @@ def buat_invoice_mtn(ws: Worksheet, order: Order, keputusan: KeputusanNett,
         akhiran_y=pengaturan.akhiran_y_untuk_angka,
     )
 
-    gaya.atur_lebar(ws, _lebar_inv(tulisan_diskon, len(baris)))
+    gaya.atur_lebar(ws, _lebar_inv(
+        tulisan_diskon, len(baris),
+        max((len(str(b.kode)) for b in baris), default=0)))
     _kop(ws, perusahaan, BARIS_KOP_INV)
 
     nama_tampil = (cust.nama_di_dokumen if cust else "") or order.customer_kunci
