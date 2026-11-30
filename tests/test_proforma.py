@@ -50,12 +50,13 @@ def _proforma(bahan):
 
 
 def test_kolom_proforma_sesuai_foto(bahan):
-    """Sembilan kolom, urutannya persis seperti foto dari Yosua."""
+    """Delapan kolom: foto Yosua tanpa PAJAK% (dihapus 30 Nov 2026)."""
     ws, _, _ = _proforma(bahan)
     diharapkan = [t for _, t in JUDUL_KOLOM]
     for r in range(1, ws.max_row + 1):
         if ws.cell(r, 1).value == "NO":
-            nyata = [ws.cell(r, c).value for c in range(1, 10)]
+            nyata = [ws.cell(r, c).value for c in range(1, 9)]
+            assert "PAJAK%" not in nyata
             assert nyata == diharapkan
             return
     pytest.fail("baris judul tabel proforma tidak ketemu")
@@ -80,16 +81,20 @@ def test_keterangan_tanpa_warna_tidak_menggantung():
 
 
 def test_penutup_proforma_konsisten(bahan):
-    """Sub Total - Diskon harus sama dengan Grand Total, dan Grand Total = nett."""
+    """Penutup Subtotal..Total seperti invoice (permintaan Yosua 30 Nov 2026)."""
     ws, ringkas, _ = _proforma(bahan)
     nilai = {}
     for r in range(1, ws.max_row + 1):
         label = ws.cell(r, 6).value
         if isinstance(label, str) and label.strip():
-            nilai[label.strip()] = ws.cell(r, 9).value
-    assert abs(nilai["Sub Total"] - ringkas["kotor"]) < 0.5
-    assert abs(nilai["Grand Total"] - ringkas["nett"]) < 0.5
-    assert abs(nilai["Sub Total"] - nilai["Diskon"] - nilai["Grand Total"]) < 0.5
+            nilai.setdefault(label.strip(), ws.cell(r, 8).value)
+    assert abs(nilai["Subtotal"] - ringkas["kotor"]) < 0.5
+    assert abs(nilai["Total"] - ringkas["nett"]) < 0.5
+    assert abs(nilai["Subtotal"] - nilai["Diskon"] - nilai["Total"]) < 0.5
+    assert nilai["Uang Muka"] == 0
+    assert abs(nilai["DPP"] + nilai["PPN 11%"] - ringkas["nett"]) < 0.5
+    for lama in ("Grand Total", "Asuransi", "Ongkos Kirim", "Pajak"):
+        assert lama not in nilai
 
 
 def test_proforma_hanya_untuk_customer_per_ukuran(bahan, tmp_path):
@@ -256,11 +261,11 @@ def test_penutup_menyambung_tabel_tanpa_pita_kosong(bahan):
     ws, _, _ = _proforma(bahan)
     tq = next(r for r in range(1, ws.max_row + 1)
               if str(ws.cell(r, 1).value or "").startswith("Total Qty"))
-    assert ws.cell(tq, 6).value == "Sub Total", (
-        "Sub Total tidak sebaris dengan Total Qty — sisi kanan tabel terputus"
+    assert ws.cell(tq, 6).value == "Subtotal", (
+        "Subtotal tidak sebaris dengan Total Qty — sisi kanan tabel terputus"
     )
     akhir = next(r for r in range(tq, ws.max_row + 1)
-                 if ws.cell(r, 6).value == "Grand Total")
+                 if ws.cell(r, 6).value == "Hormat kami,") - 1
     for r in range(tq, akhir + 1):
         assert ws.row_dimensions[r].height == TINGGI_PENUTUP, (
             f"tinggi baris {r} belum diseragamkan"

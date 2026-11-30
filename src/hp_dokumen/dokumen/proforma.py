@@ -33,7 +33,7 @@ from ..model import KeputusanNett, Order
 from . import gaya
 from .invoice import _persen_ringkas, _persen_tertulis, susun_baris
 
-KOLOM_TERAKHIR = 9          # A..I
+KOLOM_TERAKHIR = 8          # A..H
 KOL_QTY = 4                 # kolom QTY, tempat angka Total Qty
 BARIS_KOP = 1
 
@@ -41,19 +41,15 @@ BARIS_KOP = 1
 # terbukti muat A4 tegak (CLAUDE.md bagian 19).
 # Kolom DISK% (7) harus muat tulisan gabungan "22% + 1.5%" — 10 huruf.
 # Pada 8,5 satuan angkanya terpotong jadi "2% + 1.5%", terbaca 2% bukan 22%.
-LEBAR = {1: 4.5, 2: 14.0, 3: 35.5, 4: 6.5, 5: 7.5, 6: 13.0, 7: 13.0, 8: 8.5, 9: 14.5}
+# Kolom PAJAK% dihapus atas permintaan Yosua 30 November 2026; lebarnya
+# (8,5) diberikan ke KETERANGAN yang memang melipat.
+LEBAR = {1: 4.5, 2: 14.0, 3: 44.0, 4: 6.5, 5: 7.5, 6: 13.0, 7: 13.0, 8: 14.5}
 
 JUDUL_KOLOM = [
     (1, "NO"), (2, "SKU"), (3, "KETERANGAN"), (4, "QTY"), (5, "UNIT"),
-    (6, "HARGA"), (7, "DISK%"), (8, "PAJAK%"), (9, "JUMLAH"),
+    (6, "HARGA"), (7, "DISK%"), (8, "JUMLAH"),
 ]
 
-# Baris penutup, persis urutan di foto. Yang tidak dihitung program dibiarkan
-# nol supaya divisi bisa mengisinya sendiri sebelum dikirim.
-PENUTUP_NOL = [
-    "Diskon Lainnya", "Potongan Biaya", "Pajak", "Ongkos Kirim",
-    "Diskon Ongkos Kirim", "Biaya Lainnya", "Asuransi",
-]
 
 UNIT_BAWAAN = "Buah"
 HURUF_JUDUL_DOK = 20
@@ -63,22 +59,23 @@ TINGGI_DATA = 28.5
 TINGGI_PENUTUP = 22.5       # baris Total Qty & blok Sub Total..Grand Total
 
 
-KOL_LABEL_PENUTUP = 6       # label penutup digabung F:H
+KOL_LABEL_PENUTUP = 6       # label penutup digabung F:G
 
 
 def _label_nilai(ws, baris: int, label: str, nilai, *, angka=None, tebal=False):
-    """Satu baris blok kanan: label digabung F:H, nilainya di I.
+    """Satu baris blok kanan: label digabung F:G, nilainya di H.
 
     Dulu hanya G:H (17 satuan) dan label terpanjang "Diskon Ongkos Kirim"
     tercetak berdempetan dengan angkanya.
     """
     ws.merge_cells(start_row=baris, start_column=KOL_LABEL_PENUTUP,
-                   end_row=baris, end_column=8)
+                   end_row=baris, end_column=7)
+    # Rata kiri seperti contoh Yosua 30 Nov 2026; rata kanan membuat label
+    # menempel ke garis kotak nilai di sebelahnya.
     gaya.sel_isi(ws, baris, KOL_LABEL_PENUTUP, label, ukuran=HURUF_ISI,
-                 tebal=tebal, rata="right")
-    for k in (7, 8):
-        gaya.sel_isi(ws, baris, k, None, ukuran=HURUF_ISI)
-    return gaya.sel_isi(ws, baris, 9, nilai, angka=angka or gaya.FORMAT_RP,
+                 tebal=tebal, rata="left")
+    gaya.sel_isi(ws, baris, 7, None, ukuran=HURUF_ISI)
+    return gaya.sel_isi(ws, baris, 8, nilai, angka=angka or gaya.FORMAT_RP,
                         ukuran=HURUF_ISI, tebal=tebal)
 
 
@@ -131,7 +128,7 @@ def buat_proforma(
     for i, teks in enumerate(perusahaan.alamat_baris, start=1):
         gaya.sel_isi(ws, r + i, 3, teks, ukuran=10)
 
-    ws.merge_cells(start_row=r, start_column=6, end_row=r, end_column=9)
+    ws.merge_cells(start_row=r, start_column=6, end_row=r, end_column=8)
     gaya.sel_isi(ws, r, 6, "PROFORMA INVOICE", tebal=True,
                  ukuran=HURUF_JUDUL_DOK, rata="right")
 
@@ -148,11 +145,11 @@ def buat_proforma(
     ]
     for i, (label, nilai) in enumerate(info):
         b = r + 2 + i
-        gaya.sel_isi(ws, b, 7, label, ukuran=HURUF_ISI, rata="right")
-        ws.merge_cells(start_row=b, start_column=8, end_row=b, end_column=9)
+        gaya.sel_isi(ws, b, 6, label, ukuran=HURUF_ISI, rata="right")
+        ws.merge_cells(start_row=b, start_column=7, end_row=b, end_column=8)
         # Spasi di depan: tanpa itu label di G dan nilainya di H tercetak
         # berdempetan jadi "No. Proforma0400826".
-        gaya.sel_isi(ws, b, 8, f"  {nilai}" if nilai else "",
+        gaya.sel_isi(ws, b, 7, f"  {nilai}" if nilai else "",
                      tebal=True, ukuran=HURUF_ISI)
 
     # blok "Kepada"
@@ -197,8 +194,7 @@ def buat_proforma(
         gaya.sel_isi(ws, r, 5, UNIT_BAWAAN, rata="center", ukuran=HURUF_ISI)
         gaya.sel_isi(ws, r, 6, x.harga, angka=gaya.FORMAT_RP, ukuran=HURUF_ISI)
         gaya.sel_isi(ws, r, 7, tulisan_diskon, ukuran=HURUF_ISI, rata="center")
-        gaya.sel_isi(ws, r, 8, 0, angka="0.00", ukuran=HURUF_ISI, rata="center")
-        gaya.sel_isi(ws, r, 9, x.nett, angka=gaya.FORMAT_RP, ukuran=HURUF_ISI)
+        gaya.sel_isi(ws, r, 8, x.nett, angka=gaya.FORMAT_RP, ukuran=HURUF_ISI)
         ws.row_dimensions[r].height = TINGGI_DATA
         r += 1
     akhir = r - 1
@@ -228,13 +224,27 @@ def buat_proforma(
     # diturunkan satu baris, dan akibatnya sisi kanan tabel punya pita kosong
     # setinggi baris Total Qty — tabelnya terlihat TERPUTUS antara baris
     # barang terakhir dan blok Sub Total. Yosua menandainya 17 Sep 2026.
-    _label_nilai(ws, tq, "Sub Total", kotor)
-    _label_nilai(ws, tq + 1, "Diskon", kotor - nett)
-    for i, label in enumerate(PENUTUP_NOL, start=2):
-        _label_nilai(ws, tq + i, label, 0)
-    baris_total = tq + 2 + len(PENUTUP_NOL)
-    _label_nilai(ws, baris_total, "Grand Total", nett, tebal=True)
+    #
+    # Penutupnya sama dengan invoice DPM: Subtotal, Diskon, Total, Uang Muka,
+    # DPP, PPN, Total - permintaan Yosua 30 November 2026, menggantikan blok
+    # sepuluh baris dari foto (Diskon Lainnya .. Asuransi .. Grand Total).
+    # DPP dihitung mundur karena harga order sheet sudah termasuk PPN, persis
+    # cara invoice. Perusahaan tanpa PPN (MTN) tidak memuat baris DPP/PPN.
+    tarif = pengaturan.tarif_ppn if perusahaan.kenakan_ppn else 0.0
+    penutup = [("Subtotal", kotor), ("Diskon", kotor - nett), ("Total", nett),
+               ("Uang Muka", 0)]
+    if tarif:
+        dpp = nett / (1 + tarif)
+        penutup += [("DPP", dpp), (f"PPN {tarif * 100:.0f}%", nett - dpp),
+                    ("Total", nett)]
+    for i, (label, nilai) in enumerate(penutup):
+        _label_nilai(ws, tq + i, label, nilai)
+    baris_total = tq + len(penutup) - 1
     gaya.beri_garis(ws, tq, KOL_LABEL_PENUTUP, baris_total, KOLOM_TERAKHIR)
+    ws.merge_cells(start_row=baris_total + 1, start_column=KOL_LABEL_PENUTUP,
+                   end_row=baris_total + 1, end_column=KOLOM_TERAKHIR)
+    gaya.sel_isi(ws, baris_total + 1, KOL_LABEL_PENUTUP, "Hormat kami,",
+                 ukuran=HURUF_ISI, rata="center")
 
     # Tinggi baris penutup disamakan supaya sambung dengan tabel di atasnya.
     # Bawaannya +-15 sedangkan baris barang 28,5, jadi blok penutup terlihat
