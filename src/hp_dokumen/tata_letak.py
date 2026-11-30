@@ -43,7 +43,7 @@ class KolomNett:
 
     kolom: int
     judul: str           # teks judul apa adanya, contoh "DISCOUNT CBD + 1.5%"
-    jenis: str           # "TOP" | "CBD" | "COD" | "PPN" | "LAIN"
+    jenis: str           # "TOP" | "CBD" | "COD" | "IMBEX" | "PPN" | "LAIN"
     tarif: Optional[float]  # persen yang tertulis di judul, contoh 0.015
     kunci: str = ""      # nama unik dalam satu tab; "COD@AD" kalau jenisnya kembar
 
@@ -129,6 +129,11 @@ def _jenis_nett(judul: str) -> str:
         return "COD"
     if "PPN" in j:
         return "PPN"
+    # Potongan tambahan khusus customer, contoh 'DISCOUNT IMBEX +5%' di
+    # PO 26 Nov - BSA (dipastikan Yosua 30 Nov 2026: dipakai, 25% + 5%).
+    # Diperlakukan seperti CBD/COD: dipakai kalau terisi penuh (Aturan 2).
+    if "IMBEX" in j:
+        return "IMBEX"
     if "TOTAL VALUE" in j:
         return "TOP"
     return "LAIN"

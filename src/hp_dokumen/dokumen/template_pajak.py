@@ -112,7 +112,7 @@ def _tarif_potongan(order: Order, keputusan: KeputusanNett,
     efektif = persen_diskon_efektif(kotor, nett)
     tambahan = 0.0
     for k in order.kolom_nett():
-        if k.kunci == keputusan.kolom and k.jenis in ("CBD", "COD"):
+        if k.kunci == keputusan.kolom and k.jenis in ("CBD", "COD", "IMBEX"):
             tambahan = tarif_tambahan_tertulis(k.judul) or 0.0
             break
     if tambahan and tambahan < 1.0:
