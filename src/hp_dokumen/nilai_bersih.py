@@ -66,7 +66,7 @@ def tentukan_nett(order: Order, customer: Customer | None = None) -> KeputusanNe
     dioverride = False
     dipakai = None
 
-    if paksa in ("TOP", "CBD", "COD"):
+    if paksa in ("TOP", "CBD", "COD", "IMBEX"):
         dioverride = True
         if paksa == "TOP":
             kunci, nama = kunci_top, "TOP"

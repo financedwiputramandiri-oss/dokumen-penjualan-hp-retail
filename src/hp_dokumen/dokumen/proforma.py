@@ -254,7 +254,16 @@ def buat_proforma(
 
     gaya.sel_isi(ws, tq + 2, 1, "Catatan :", ukuran=HURUF_ISI)
 
-    for kolom, lebar in LEBAR.items():
+    # Kolom DISK% melebar mengikuti tulisannya ('22% + 1.5% + 5%' tidak muat
+    # di 13 satuan dan tercetak terpotong); tambahannya diambil dari kolom
+    # KETERANGAN yang memang melipat, jadi jumlah lebar tidak berubah.
+    lebar_kolom = dict(LEBAR)
+    perlu = len(tulisan_diskon) * 1.05 + 2.0
+    if perlu > lebar_kolom[7]:
+        tambah = min(perlu - lebar_kolom[7], max(0.0, lebar_kolom[3] - 30.0))
+        lebar_kolom[7] += tambah
+        lebar_kolom[3] -= tambah
+    for kolom, lebar in lebar_kolom.items():
         ws.column_dimensions[gaya.huruf(kolom)].width = lebar
     gaya.siapkan_cetak(ws, KOLOM_TERAKHIR)
 

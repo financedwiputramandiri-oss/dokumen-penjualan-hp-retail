@@ -22,7 +22,7 @@ class Customer:
     npwp: str
     format_invoice: str      # "per_artikel" | "per_ukuran"
     termin_hari: int
-    cara_bayar_paksa: str    # "" | "TOP" | "CBD" | "COD"
+    cara_bayar_paksa: str    # "" | "TOP" | "CBD" | "COD" | "IMBEX"
     perusahaan_pemroses: str  # kode perusahaan, contoh "DPM" / "MTN"; "" = bawaan
     catatan: str
     id_tku: str = ""          # NITKU pembeli 22 digit, wajib untuk Coretax

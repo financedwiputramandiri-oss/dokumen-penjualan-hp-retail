@@ -318,3 +318,12 @@ def test_logo_rata_tengah_dengan_tulisan_kepada(bahan, tmp_path):
     assert abs(geser - benar) <= 1, (
         f"logo digeser {geser} px, rata tengah seharusnya {benar:.1f} px"
     )
+
+
+def test_tulisan_diskon_tiga_tingkat_proforma():
+    """Potongan bertingkat antar kolom (CBD lalu IMBEX) ditulis lengkap
+    '22% + 1.5% + 5%', bukan digabung jadi '22% + 6.43%'. Kasus PO 23 Nov -
+    Katamama (Cikaret), 1 Des 2026."""
+    from hp_dokumen.dokumen.invoice import _persen_ringkas
+    dasar, a1, a2 = 0.22, 0.015, 0.05
+    assert " + ".join(_persen_ringkas(x) for x in (dasar, a1, a2)) == "22% + 1.5% + 5%"

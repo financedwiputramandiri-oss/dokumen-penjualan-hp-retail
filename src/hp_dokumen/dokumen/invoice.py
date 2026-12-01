@@ -282,6 +282,23 @@ def _persen_tertulis(order: Order, keputusan: KeputusanNett, pengaturan) -> tupl
                 dasar_nyata = 1.0 - top / kotor
                 tambah_nyata = 1.0 - keputusan.nett_total / top
                 if dasar_nyata >= 0 and tambah_nyata >= 0:
+                    # Potongan bisa BERTINGKAT antar kolom: 'IMBEX 5%' di
+                    # PO 23 Nov - Katamama (Cikaret) dihitung dari kolom CBD
+                    # (=AD3-(AD3*5%)), jadi tulisannya '22% + 1.5% + 5%',
+                    # bukan '22% + 6.43%'. Dicari kolom antara yang nilainya
+                    # pas di tengah dan sisanya cocok dengan judul kolom ini.
+                    tarif_judul = tarif_tambahan_tertulis(keputusan.kolom_sumber)
+                    for k in order.kolom_nett():
+                        if k.jenis == "TOP" or k.kunci == keputusan.kolom:
+                            continue
+                        antara = sum(nett_baris(b, k.kunci) for b in order.semua_baris)
+                        if not (keputusan.nett_total < antara < top):
+                            continue
+                        a1 = 1.0 - antara / top
+                        a2 = 1.0 - keputusan.nett_total / antara
+                        if tarif_judul and abs(a2 - tarif_judul) < 0.0005:
+                            return " + ".join(_persen_ringkas(x) for x in
+                                              (dasar_nyata, a1, a2)), None
                     return (_persen_ringkas(dasar_nyata) + " + "
                             + _persen_ringkas(tambah_nyata)), None
     if tambahan:
