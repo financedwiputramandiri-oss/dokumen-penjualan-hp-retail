@@ -325,3 +325,12 @@ def test_kolom_kode_mtn_melebar_untuk_kode_panjang():
     assert lebar[2] >= (len(kode) + 1) * mtn.HURUF_PER_SATUAN
     assert abs(sum(lebar.values()) - sum(mtn.LEBAR_INV.values())) < 1e-9
     assert lebar[3] >= 22.0
+
+
+def test_tinggi_baris_faktur_mtn_naik_untuk_deskripsi_tiga_baris():
+    """Deskripsi per ukuran yang melipat tiga baris tidak boleh terpotong;
+    deskripsi pendek tetap setinggi berkas asli (24,95)."""
+    from hp_dokumen.dokumen.mtn import TINGGI_DATA_INV, _tinggi_baris_inv
+    assert _tinggi_baris_inv("Luna Legging", 22.0) == TINGGI_DATA_INV
+    panjang = "Elena Printed Sleeveless Dress Small Size Uk. 1Y"
+    assert _tinggi_baris_inv(panjang, 18.0) > TINGGI_DATA_INV

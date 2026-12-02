@@ -160,6 +160,22 @@ def _tinggi_baris_sj(deskripsi: str, lebar_kolom: float) -> float:
         return TINGGI_DATA_SJ
     return TINGGI_DATA_SJ + (baris - 1) * TINGGI_BARIS_TEKS
 
+def _tinggi_baris_inv(deskripsi: str, lebar_kolom: float) -> float:
+    """Tinggi baris faktur MTN, ditambah kalau deskripsinya melipat LEBIH dari
+    dua baris. 24,95 dari berkas asli hanya memuat dua baris huruf 11; nama
+    barang per ukuran ("Elena Printed Sleeveless Dress Small Size Uk. 1Y")
+    melipat tiga baris dan baris ketiganya terpotong (Liz&Co, 2 Des 2026).
+    """
+    import textwrap
+    # Dihitung per KATA (Excel melipat di spasi), dengan lebar per huruf
+    # sedikit lebih besar dari 1,05 karena huruf besar dan spasi tepi sel.
+    muat = max(1, int(lebar_kolom / 1.2))
+    baris = max(1, len(textwrap.wrap(deskripsi or "", muat)))
+    if baris <= 2:
+        return TINGGI_DATA_INV
+    return TINGGI_DATA_INV + (baris - 2) * TINGGI_BARIS_TEKS
+
+
 KALIMAT_SJ = "Diterima dengan baik barang-barang tersebut dibawah ini :"
 
 
@@ -305,9 +321,10 @@ def buat_invoice_mtn(ws: Worksheet, order: Order, keputusan: KeputusanNett,
         akhiran_y=pengaturan.akhiran_y_untuk_angka,
     )
 
-    gaya.atur_lebar(ws, _lebar_inv(
+    lebar_inv = _lebar_inv(
         tulisan_diskon, len(baris),
-        max((len(str(b.kode)) for b in baris), default=0)))
+        max((len(str(b.kode)) for b in baris), default=0))
+    gaya.atur_lebar(ws, lebar_inv)
     _kop(ws, perusahaan, BARIS_KOP_INV)
 
     nama_tampil = (cust.nama_di_dokumen if cust else "") or order.customer_kunci
@@ -357,7 +374,7 @@ def buat_invoice_mtn(ws: Worksheet, order: Order, keputusan: KeputusanNett,
                      rms.jumlah_baris(r, "D", "E", "G") if pakai_rumus
                      else b.nett,
                      ukuran=HURUF_ISI, angka=gaya.FORMAT_RP)
-        ws.row_dimensions[r].height = TINGGI_DATA_INV
+        ws.row_dimensions[r].height = _tinggi_baris_inv(b.deskripsi, lebar_inv[3])
         r += 1
     gaya.beri_garis(ws, BARIS_DATA_INV, 1, r - 1, KOL_AKHIR_INV)
 
